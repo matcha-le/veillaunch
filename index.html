@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VeilLaunch — private bids, public proof</title>
+<style>body{font-family:system-ui;margin:0;background:#0b0e14;color:#e8ecf4}main{max-width:820px;margin:auto;padding:32px 20px}
+.card{background:#151a26;border:1px solid #26304a;border-radius:14px;padding:18px;margin:14px 0}
+input,button{padding:10px;border-radius:8px;border:1px solid #33415f;background:#0e1320;color:#fff}
+button{background:#f0b90b;color:#111;font-weight:700;cursor:pointer}code{word-break:break-all;color:#9fd0ff}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #26304a;padding:8px;text-align:left}</style></head>
+<body><main>
+<h1>VeilLaunch</h1>
+<p>Sealed-bid token launch allocation for BNB Chain. Bids stay private during the commit phase;
+only SHA-256 commitments are public. At reveal, anyone can verify every bid against its commitment —
+private amounts, public proof. Demo only: no wallet, no funds.</p>
+<div class="card"><h2>1 · Commit a sealed bid</h2>
+<input id="bidder" placeholder="Bidder name"> <input id="amount" type="number" placeholder="Bid (BNB)">
+<button id="add">Seal bid</button><div id="list"></div></div>
+<div class="card"><h2>2 · Reveal &amp; settle</h2>
+<button id="settle">Reveal all &amp; settle</button><div id="result"></div></div>
+<div class="card"><h2>Who sees what</h2><table>
+<tr><th>Data</th><th>Public</th><th>Bidder only</th></tr>
+<tr><td>Commitment hash</td><td>✓</td><td></td></tr>
+<tr><td>Bid amount + salt</td><td>after reveal</td><td>during commit phase</td></tr>
+<tr><td>Winner + verified bids</td><td>✓</td><td></td></tr></table>
+<p>Rules are verifiable: a reveal that does not match its commitment is rejected automatically.</p></div>
+</main><script src="core.js"></script><script>
+const bids=[];
+document.getElementById('add').onclick=async()=>{
+  const bidder=document.getElementById('bidder').value.trim();
+  const amount=Number(document.getElementById('amount').value);
+  if(!bidder||!(amount>0))return alert('Enter bidder and positive bid');
+  const c=await VeilCore.commit(bidder,amount); bids.push(c);
+  document.getElementById('list').innerHTML=bids.map(b=>
+    `<p><b>${b.bidder}</b> sealed · <code>${b.hash.slice(0,32)}…</code></p>`).join('');
+};
+document.getElementById('settle').onclick=async()=>{
+  const r=await VeilCore.settle(bids,bids.map(b=>({bidder:b.bidder,amount:b.amount,salt:b.salt})));
+  document.getElementById('result').innerHTML=r.winner?
+    `<p>🏆 Winner: <b>${r.winner.bidder}</b> at ${r.winner.amount} BNB · ${r.verified.length} verified, ${r.rejected} rejected</p>`:
+    '<p>No verified bids yet.</p>';
+};
+</script></body></html>
